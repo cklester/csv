@@ -1,0 +1,70 @@
+-- Run it with: neu tests/t_csv.neu
+include std/filesys.e
+include std/rand.e
+include std/unittest.e
+include ../csv.e
+
+test_equal("rows", {{"name", "age"}, {"Ann", "31"}}, csv:parse("name,age\nAnn,31\n"))
+test_equal("no line end at the end", {{"a", "b"}}, csv:parse("a,b"))
+test_equal("line ends", {{"a"}, {"b"}, {"c"}, {"d"}}, csv:parse("a\r\nb\rc\nd\r\n"))
+test_equal("nothing", {}, csv:parse(""))
+test_equal("empty lines", {{"a"}, {"b"}}, csv:parse("\n\na\r\n\r\nb\n\n"))
+test_equal("empty fields", {{"", "", ""}, {"a", ""}, {"", "b"}}, csv:parse(",,\na,\n,b"))
+test_equal("a separator at the end", {{"a", ""}}, csv:parse("a,"))
+test_equal("quotes", {{"a,b", "say \"hi\"", "two\nlines", ""}}, csv:parse("\"a,b\",\"say \"\"hi\"\"\",\"two\nlines\",\"\"\n"))
+test_equal("one empty field in quotes", {{""}}, csv:parse("\"\"\n"))
+test_equal("a quote inside", {{"5\" nail", "x"}}, csv:parse("5\" nail,x"))
+test_equal("text after the quotes", {{"ab c"}}, csv:parse("\"ab\" c"))
+test_equal("no last quote", {{"a", "b,c\nd"}}, csv:parse("a,\"b,c\nd"))
+test_equal("spaces stay", {{" a ", " b"}}, csv:parse(" a , b"))
+test_equal("semicolons", {{"1,5", "2"}}, csv:parse("1,5;2", ';'))
+test_equal("tabs", {{"a", "b,c"}}, csv:parse("a\tb,c", '\t'))
+test_equal("other languages", {{"名字", "été"}}, csv:parse(#FEFF & "名字,été"))
+test_equal("maps", {{"name" => "Ann", "age" => "31"}, {"name" => "Bo", "age" => ""}},
+	csv:parse_maps("name,age\nAnn,31,extra\nBo\n"))
+test_equal("maps, only names", {}, csv:parse_maps("name,age\n"))
+test_equal("maps, nothing", {}, csv:parse_maps(""))
+sequence rows = csv:parse("ab,\"c\"\"d\"")
+test_equal("fields are strings", {1, 1}, {string(rows[1][1]), string(rows[1][2])})
+
+test_equal("text", "a,\"b,c\",\"d\"\"e\",\"f\ng\"\n", csv:text({{"a", "b,c", "d\"e", "f\ng"}}))
+test_equal("numbers", "1,-2.5,0.1,1e+100\n", csv:text({{1, -2.5, 0.1, 1e100}}))
+test_equal("one empty field", "\"\"\n", csv:text({{""}}))
+test_equal("text with semicolons", "1,5;\"a;b\"\n", csv:text({{"1,5", "a;b"}}, ';'))
+test_equal("no rows", "", csv:text({}))
+sequence people = {{"name" => "Ann", "age" => 31}, {"name" => "Bo", "town" => "Oslo"}}
+test_equal("text of maps", "name,age,town\nAnn,31,\nBo,,Oslo\n", csv:text_maps(people))
+test_equal("chosen columns", "town,name\n,Ann\nOslo,Bo\n", csv:text_maps(people, {"town", "name"}))
+
+-- whatever is written has to come back the same
+integer wrong = 0
+set_rand(5)
+for i = 1 to 2000 do
+	sequence table = {}
+	for r = 1 to rand(3) do
+		sequence row = {}
+		for f = 1 to rand(3) do
+			sequence field = ""
+			for c = 1 to rand(5) - 1 do
+				sequence some = "a,\"\n\r; é"
+				field &= some[rand(length(some))]
+			end for
+			row = append(row, field)
+		end for
+		table = append(table, row)
+	end for
+	if not equal(table, csv:parse(csv:text(table))) then
+		wrong += 1
+	end if
+end for
+test_equal("2000 tables there and back", 0, wrong)
+
+constant FILE = "t_csv_try.csv"
+test_equal("write", 1, csv:write(FILE, {{"名字", "a,b"}, {"x", 1}}))
+test_equal("read", {{"名字", "a,b"}, {"x", "1"}}, csv:read(FILE))
+test_equal("write maps", 1, csv:write_maps(FILE, people))
+test_equal("read maps", {{"name" => "Ann", "age" => "31", "town" => ""},
+	{"name" => "Bo", "age" => "", "town" => "Oslo"}}, csv:read_maps(FILE))
+test_equal("no such file", {-1, -1}, {csv:read("none.csv"), csv:read_maps("none.csv")})
+delete_file(FILE)
+test_report()

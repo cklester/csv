@@ -1,0 +1,7 @@
+{
+    "name": "csv",
+    "about": "Reads and writes CSV, the format that spreadsheets export",
+    "licence": "MIT",
+    "neuphoria": "1.0",
+    "packages": {}
+}
