@@ -35,6 +35,9 @@ csv:write("prices.csv", {{"item", "price"}, {"tea, green", 2.5}})
 - Files are UTF-8. Empty lines are left out.
 - If the last quote of a field is missing, the field goes on to the end of the text.
 
+See it in use: [view_csv](https://github.com/cklester/view_csv) shows a CSV file as a table in the
+terminal.
+
 To run the tests: `neu tests/t_csv.neu`
 
 MIT licence.
