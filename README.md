@@ -7,7 +7,7 @@ Reads and writes CSV, the format that spreadsheets export. It is a package for
 neupkg add cklester/csv
 ```
 
-`neupkg` comes with Neuphoria from the first release after 1.0.0-alpha.2.
+`neupkg` comes with Neuphoria from 1.0.0-alpha.3 on.
 
 ```euphoria
 include csv/csv.e
